@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>设计端口 · 主图编辑器</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
+  background: #f5f5f7;
+  min-height: 100vh;
+  color: #1d1d1f;
+}
+
+.app {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 0 0 80px;
+  position: relative;
+}
+
+/* 顶部栏 */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid #eee;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.topbar h1 { font-size: 1.1rem; font-weight: 600; }
+.topbar-actions { display: flex; gap: 8px; }
+.topbar-actions button {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  background: #f0f0f0;
+  color: #333;
+}
+.topbar-actions .save-btn { background: #ff2d55; color: #fff; }
+
+/* 画布 */
+.canvas-section {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.canvas-container {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  background: #fff;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+.canvas-container:active { transform: scale(0.98); }
+
+#previewCanvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.canvas-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 12px 16px;
+  background: linear-gradient(transparent, rgba(0,0,0,0.3));
+  color: #fff;
+  font-size: 0.75rem;
+  display: flex;
+  justify-content: space-between;
+}
+
+.size-tag { font-size: 0.7rem; color: rgba(255,255,255,0.7); }
+
+/* 产品图 双击放大 */
+.product-zoom-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.92);
+  z-index: 999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+}
+.product-zoom-overlay.show { display: flex; }
+.product-zoom-overlay img {
+  max-width: 90%;
+  max-height: 90%;
+  border-radius: 12px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  animation: zoomIn 0.3s ease;
+}
+@keyframes zoomIn {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* 面板区 */
+.panel {
+  background: #fff;
+  border-radius: 12px;
+  margin: 0 16px 12px;
+  padding: 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.panel-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 尺寸选择器 */
+.size-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.size-scroll::-webkit-scrollbar { height: 2px; }
+.size-scroll::-webkit-scrollbar-thumb { background: #ddd; border-radius: 2px; }
+.size-pill {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: 1.5px solid #e5e5ea;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  background: #fff;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.size-pill.active {
+  border-color: #ff2d55;
+  background: #fff5f7;
+  color: #ff2d55;
+}
+
+/* 上传区 */
+.upload-zone {
+  border: 2px dashed #e5e5ea;
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.upload-zone.has-image {
+  border-color: #34c759;
+  background: #f0fff4;
+  padding: 12px;
+}
+.upload-zone .icon { font-size: 2rem; }
+.upload-zone p { font-size: 0.85rem; color: #8e8e93; margin-top: 4px; }
+.upload-zone .filename { font-size: 0.75rem; color: #34c759; }
+
+/* 文案输入 */
+.input-group {
+  margin-bottom: 10px;
+}
+.input-group:last-child { margin-bottom: 0; }
+.input-group label {
+  display: block;
+  font-size: 0.75rem;
+  color: #8e8e93;
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+.input-group input, .input-group textarea, .input-group select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid #e5e5ea;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  transition: border 0.2s;
+  background: #f9f9fb;
+}
+.input-group input:focus, .input-group textarea:focus {
+  outline: none;
+  border-color: #ff2d55;
+  background: #fff;
+}
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+.input-row > * { flex: 1; }
+
+/* 颜色选择 */
+.color-strip {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.color-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.color-dot.active { border-color: #ff2d55; transform: scale(1.1); }
+.color-dot.custom { border-color: #ddd; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.color-dot.custom input[type="color"] {
+  width: 40px;
+  height: 40px;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  position: absolute;
+  opacity: 0;
+}
+
+/* 图层开关 */
+.layer-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+.layer-toggle:last-child { border-bottom: none; }
+.layer-toggle label { font-size: 0.85rem; font-weight: 500; }
+
+/* toggle switch */
+.toggle {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  cursor: pointer;
+}
+.toggle input { display: none; }
+.toggle .slider {
+  position: absolute;
+  inset: 0;
+  background: #e5e5ea;
+  border-radius: 13px;
+  transition: 0.2s;
+}
+.toggle input:checked + .slider { background: #34c759; }
+.toggle .slider::after {
+  content: '';
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  top: 2px;
+  left: 2px;
+  transition: 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+.toggle input:checked + .slider::after { left: 20px; }
+
+/* 底栏 */
+.bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  background: #fff;
+  border-top: 1px solid #eee;
+  display: flex;
+  gap: 10px;
+  z-index: 20;
+}
+.bottom-bar button {
+  flex: 1;
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-reset { background: #f0f0f0; color: #333; }
+.btn-save { background: #ff2d55; color: #fff; }
+.btn-save:active { transform: scale(0.97); }
+.btn-reset:active { transform: scale(0.97); }
+
+/* 折叠面板 */
+.collapse-content { display: none; }
+.collapse-content.open { display: block; }
+
+.line-through { text-decoration: line-through; color: #999; font-size: 0.85rem; }
+
+/* 字体大小滑块 */
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.slider-row input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: #e5e5ea;
+}
+.slider-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ff2d55;
+  cursor: pointer;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.slider-val { font-size: 0.8rem; color: #666; min-width: 30px; text-align: right; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- 顶部 -->
+  <div class="topbar">
+    <h1>✏️ 主图设计</h1>
+    <div class="topbar-actions">
+      <button onclick="resetAll()">重置</button>
+      <button class="save-btn" onclick="exportImage()">保存</button>
+    </div>
+  </div>
+
+  <!-- 画布预览 -->
+  <div class="canvas-section">
+    <div class="canvas-container" id="canvasContainer">
+      <canvas id="previewCanvas"></canvas>
+      <div class="canvas-overlay">
+        <span id="sizeLabel">800 × 800</span>
+        <span class="size-tag">点击产品图放大🔍</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 产品放大弹窗 -->
+  <div class="product-zoom-overlay" id="zoomOverlay" onclick="closeZoom()">
+    <img id="zoomImage" src="" alt="产品放大">
+  </div>
+
+  <!-- 尺寸 -->
+  <div class="panel">
+    <div class="panel-title">📐 尺寸</div>
+    <div class="size-scroll" id="sizeList"></div>
+  </div>
+
+  <!-- 上传产品图 -->
+  <div class="panel">
+    <div class="panel-title">🖼 产品图</div>
+    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+      <div class="icon" id="uploadIcon">📁</div>
+      <p id="uploadText">点击上传产品图片</p>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" hidden>
+  </div>
+
+  <!-- 背景 -->
+  <div class="panel">
+    <div class="panel-title">🎨 背景</div>
+    <div class="input-group">
+      <label>背景类型</label>
+      <select id="bgType" onchange="toggleBgOptions()">
+        <option value="color">纯色</option>
+        <option value="gradient">渐变色</option>
+        <option value="white">白色</option>
+        <option value="black">黑色</option>
+        <option value="transparent">透明</option>
+      </select>
+    </div>
+    <div class="input-group" id="bgColorGroup">
+      <label>颜色</label>
+      <div class="color-strip" id="bgColorStrip"></div>
+    </div>
+    <div class="input-group" id="bgGradientGroup" style="display:none">
+      <label>渐变</label>
+      <div class="input-row">
+        <div><input type="color" id="gradStart" value="#ff2d55" oninput="document.getElementById('gradStartT').value=this.value;render()"><input id="gradStartT" value="#ff2d55" style="width:70px;margin-left:4px"></div>
+        <div><input type="color" id="gradEnd" value="#ff9500" oninput="document.getElementById('gradEndT').value=this.value;render()"><input id="gradEndT" value="#ff9500" style="width:70px;margin-left:4px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 文案 -->
+  <div class="panel">
+    <div class="panel-title">✏️ 文案</div>
+
+    <!-- 主标题 -->
+    <div class="layer-toggle">
+      <label>🏷 主标题</label>
+      <label class="toggle">
+        <input type="checkbox" id="showTitle" checked onchange="render()">
+        <div class="slider"></div>
+      </label>
+    </div>
+    <div class="collapse-content open" id="titleContent">
+      <div class="input-group">
+        <input type="text" id="titleText" value="新品首发" placeholder="主标题" oninput="render()">
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label>字体</label>
+          <select id="titleFont" onchange="render()">
+            <option value="Bold">粗体</option>
+            <option value="Regular">常规</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>大小</label>
+          <div class="slider-row">
+            <input type="range" id="titleSize" min="24" max="72" value="42" oninput="document.getElementById('titleSizeV').textContent=this.value+'px';render()">
+            <span class="slider-val" id="titleSizeV">42px</span>
+          </div>
+        </div>
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label>颜色</label>
+          <div class="color-strip" id="titleColorStrip"></div>
+        </div>
+        <div class="input-group">
+          <label>Y位置</label>
+          <div class="slider-row">
+            <input type="range" id="titleY" min="20" max="600" value="50" oninput="document.getElementById('titleYV').textContent=this.value+'px';render()">
+            <span class="slider-val" id="titleYV">50px</span>
+          </div>
+        </div>
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label>对齐</label>
+          <select id="titleAlign" onchange="render()">
+            <option value="left">左</option>
+            <option value="center" selected>居中</option>
+            <option value="right">右</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>描边</label>
+          <select id="titleStroke" onchange="render()">
+            <option value="0">无</option>
+            <option value="2" selected>细</option>
+            <option value="4">中</option>
+            <option value="6">粗</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 卖点 -->
+    <div class="layer-toggle">
+      <label>💬 卖点</label>
+      <label class="toggle">
+        <input type="checkbox" id="showSub" checked onchange="render()">
+        <div class="slider"></div>
+      </label>
+    </div>
+    <div class="collapse-content open" id="subContent">
+      <div class="input-group">
+        <input type="text" id="subText" value="限时特惠 · 品质之选" placeholder="卖点文字" oninput="render()">
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label>大小</label>
+          <div class="slider-row">
+            <input type="range" id="subSize" min="14" max="48" value="24" oninput="document.getElementById('subSizeV').textContent=this.value+'px';render()">
+            <span class="slider-val" id="subSizeV">24px</span>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Y位置</label>
+          <div class="slider-row">
+            <input type="range" id="subY" min="40" max="650" value="110" oninput="document.getElementById('subYV').textContent=this.value+'px';render()">
+            <span class="slider-val" id="subYV">110px</span>
+          </div>
+        </div>
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label>颜色</label>
+          <div class="color-strip" id="subColorStrip"></div>
+        </div>
+        <div class="input-group">
+          <label>对齐</label>
+          <select id="subAlign" onchange="render()">
+            <option value="left">左</option>
+            <option value="center" selected>居中</option>
+            <option value="right">右</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 价格 -->
+    <div class="layer-toggle">
+      <label>💰 价格</label>
+      <label class="toggle">
+        <input type="checkbox" id="showPrice" checked onchange="render()">
+        <div class="slider"></div>
+      </label>
+    </div>
+    <div class="collapse-content open" id="priceContent">
+      <div class="input-row">
+        <div class="input-group">
+          <label>现价</label>
+          <input type="text" id="priceNow" value="¥39.9" oninput="render()">
+        </div>
+        <div class="input-group">
+          <label>原价（划线）</label>
+          <input type="text" id="priceOld" value="¥99.0" oninput="render()">
+        </div>
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label>大小</label>
+          <div class="slider-row">
+            <input type="range" id="priceSize" min="20" max="72" value="36" oninput="document.getElementById('priceSizeV').textContent=this.value+'px';render()">
+            <span class="slider-val" id="priceSizeV">36px</span>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Y位置</label>
+          <div class="slider-row">
+            <input type="range" id="priceY" min="100" max="750" value="680" oninput="document.getElementById('priceYV').textContent=this.value+'px';render()">
+            <span class="slider-val" id="priceYV">680px</span>
+          </div>
+        </div>
+      </div>
+      <div class="input-row">
+        <div class="input-group">
+          <label>颜色</label>
+          <div class="color-strip" id="priceColorStrip"></div>
+        </div>
+        <div class="input-group">
+          <label>对齐</label>
+          <select id="priceAlign" onchange="render()">
+            <option value="left">左</option>
+            <option value="center" selected>居中</option>
+            <option value="right">右</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部按钮 -->
+  <div class="bottom-bar">
+    <button class="btn-reset" onclick="resetAll()">🔄 重置</button>
+    <button class="btn-save" onclick="exportImage()">⬇ 下载主图</button>
+  </div>
+</div>
+
+<script>
+const PRESETS = [
+  { w: 800, h: 800, label: '主图 800×800' },
+  { w: 750, h: 750, label: '淘宝 750×750' },
+  { w: 1080, h: 1080, label: '小红书 1080×1080' },
+  { w: 1280, h: 1280, label: 'Shopify 1280×1280' },
+  { w: 940, h: 788, label: '拼多多 940×788' },
+  { w: 800, h: 1200, label: '竖版 2:3' },
+  { w: 1080, h: 1920, label: '手机海报 9:16' },
+];
+
+const COLORS = ['#ffffff','#f5f5f5','#000000','#ff2d55','#ff9500','#ffcc00','#34c759','#007aff','#5856d6','#af52de'];
+
+const canvas = document.getElementById('previewCanvas');
+const ctx = canvas.getContext('2d');
+
+let productImg = null;
+let currentSize = { w: 800, h: 800 };
+
+// === 初始化 ===
+function init() {
+  initSizes();
+  initColors('bgColorStrip', 'bgColor');
+  initColors('titleColorStrip', 'titleColor');
+  initColors('subColorStrip', 'subColor');
+  initColors('priceColorStrip', 'priceColor');
+  setSize(800, 800);
+  render();
+}
+
+function initSizes() {
+  const el = document.getElementById('sizeList');
+  el.innerHTML = PRESETS.map(s => 
+    `<div class="size-pill" onclick="setSize(${s.w}, ${s.h})">${s.label}</div>`
+  ).join('');
+}
+
+function initColors(containerId, colorId) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = COLORS.map(c => 
+    `<div class="color-dot" style="background:${c};${c==='#ffffff'?'border-color:#ddd':''}" onclick="selectColor('${containerId}','${colorId}','${c}')"></div>`
+  ).join('') +
+    `<div class="color-dot custom">🎨<input type="color" value="#ff2d55" oninput="selectColor('${containerId}','${colorId}',this.value)"></div>`;
+}
+
+function selectColor(containerId, colorId, value) {
+  document.getElementById(containerId).querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+  event.target.closest('.color-dot')?.classList.add('active');
+  // 存储颜色值到隐藏字段
+  if (!document.getElementById(colorId)) {
+    const inp = document.createElement('input');
+    inp.type = 'hidden';
+    inp.id = colorId;
+    inp.value = value;
+    document.body.appendChild(inp);
+  }
+  document.getElementById(colorId).value = value;
+  render();
+}
+
+// 默认选中白色背景
+selectColor('bgColorStrip', 'bgColor', '#ffffff');
+
+function setSize(w, h) {
+  currentSize = { w, h };
+  canvas.width = w;
+  canvas.height = h;
+  document.getElementById('sizeLabel').textContent = `${w} × ${h}`;
+  
+  // 自适应显示
+  const maxW = Math.min(document.querySelector('.canvas-container').clientWidth, 390);
+  const scale = Math.min(maxW / w, 0.8);
+  canvas.style.width = (w * scale) + 'px';
+  canvas.style.height = (h * scale) + 'px';
+  
+  // 高亮选中
+  document.querySelectorAll('.size-pill').forEach(p => p.classList.remove('active'));
+  const pills = document.querySelectorAll('.size-pill');
+  for (let i = 0; i < PRESETS.length; i++) {
+    if (PRESETS[i].w === w && PRESETS[i].h === h) {
+      pills[i]?.classList.add('active');
+      break;
+    }
+  }
+  render();
+}
+
+function toggleBgOptions() {
+  const t = document.getElementById('bgType').value;
+  document.getElementById('bgColorGroup').style.display = t === 'color' ? '' : 'none';
+  document.getElementById('bgGradientGroup').style.display = t === 'gradient' ? '' : 'none';
+  render();
+}
+
+// === 渲染 ===
+function render() {
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  
+  // 背景
+  const bgType = document.getElementById('bgType').value;
+  if (bgType === 'white') ctx.fillStyle = '#ffffff';
+  else if (bgType === 'black') ctx.fillStyle = '#000000';
+  else if (bgType === 'color') {
+    const c = document.getElementById('bgColor')?.value || '#ffffff';
+    ctx.fillStyle = c;
+  } else if (bgType === 'gradient') {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, document.getElementById('gradStart').value);
+    g.addColorStop(1, document.getElementById('gradEnd').value);
+    ctx.fillStyle = g;
+  }
+  if (bgType !== 'transparent') {
+    ctx.fillRect(0, 0, w, h);
+  }
+  
+  // 产品图
+  if (productImg) {
+    const iw = productImg.width, ih = productImg.height;
+    const maxPW = w * 0.8, maxPH = h * 0.55;
+    const s = Math.min(maxPW / iw, maxPH / ih, 1);
+    const dw = iw * s, dh = ih * s;
+    const dx = (w - dw) / 2, dy = 170;
+    ctx.drawImage(productImg, dx, dy, dw, dh);
+  }
+  
+  // 主标题
+  if (document.getElementById('showTitle').checked) {
+    const text = document.getElementById('titleText').value.trim();
+    if (text) {
+      const size = parseInt(document.getElementById('titleSize').value);
+      const color = document.getElementById('titleColor')?.value || '#ffffff';
+      const y = parseInt(document.getElementById('titleY').value);
+      const align = document.getElementById('titleAlign').value;
+      const stroke = parseInt(document.getElementById('titleStroke').value);
+      
+      ctx.font = `bold ${size}px PingFang SC, Microsoft YaHei, sans-serif`;
+      ctx.textBaseline = 'top';
+      ctx.textAlign = align;
+      const x = align === 'center' ? w/2 : align === 'right' ? w-24 : 24;
+      
+      if (stroke > 0) {
+        ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+        ctx.lineWidth = stroke;
+        ctx.strokeText(text, x, y);
+      }
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+    }
+  }
+  
+  // 卖点
+  if (document.getElementById('showSub').checked) {
+    const text = document.getElementById('subText').value.trim();
+    if (text) {
+      const size = parseInt(document.getElementById('subSize').value);
+      const color = document.getElementById('subColor')?.value || '#ffffff';
+      const y = parseInt(document.getElementById('subY').value);
+      const align = document.getElementById('subAlign').value;
+      
+      ctx.font = `${size}px PingFang SC, Microsoft YaHei, sans-serif`;
+      ctx.textBaseline = 'top';
+      ctx.textAlign = align;
+      const x = align === 'center' ? w/2 : align === 'right' ? w-24 : 24;
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+    }
+  }
+  
+  // 价格
+  if (document.getElementById('showPrice').checked) {
+    const now = document.getElementById('priceNow').value.trim();
+    const old = document.getElementById('priceOld').value.trim();
+    if (now) {
+      const size = parseInt(document.getElementById('priceSize').value);
+      const color = document.getElementById('priceColor')?.value || '#ff2d55';
+      const y = parseInt(document.getElementById('priceY').value);
+      const align = document.getElementById('priceAlign').value;
+      
+      ctx.textBaseline = 'top';
+      ctx.textAlign = align;
+      const x = align === 'center' ? w/2 : align === 'right' ? w-24 : 24;
+      
+      ctx.font = `bold ${size}px PingFang SC, Microsoft YaHei, sans-serif`;
+      ctx.fillStyle = color;
+      ctx.fillText(now, x, y);
+      
+      // 原价
+      if (old) {
+        ctx.font = `${Math.floor(size*0.55)}px PingFang SC, Microsoft YaHei, sans-serif`;
+        ctx.fillStyle = '#999';
+        ctx.textBaseline = 'top';
+        const nowW = ctx.measureText(now).width;
+        const oldX = align === 'right' ? x - nowW - 12 : x + nowW + 12;
+        ctx.fillText(old, oldX, y + Math.floor(size*0.2));
+        // 删除线
+        const oldW = ctx.measureText(old).width;
+        ctx.beginPath();
+        ctx.moveTo(oldX, y + Math.floor(size*0.55));
+        ctx.lineTo(oldX + oldW, y + Math.floor(size*0.55));
+        ctx.strokeStyle = '#999';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+// === 上传 ===
+document.getElementById('fileInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const img = new Image();
+    img.onload = function() {
+      productImg = img;
+      render();
+      document.getElementById('uploadIcon').textContent = '✅';
+      document.getElementById('uploadText').textContent = file.name;
+      document.getElementById('uploadZone').classList.add('has-image');
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+// === 产品图点击放大 ===
+document.getElementById('canvasContainer').addEventListener('dblclick', function(e) {
+  if (!productImg) return;
+  // 检查点击是否在产品图区域
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  // 大概判断
+  if (my > 150 && my < 600) {
+    document.getElementById('zoomImage').src = productImg.src;
+    document.getElementById('zoomOverlay').classList.add('show');
+  }
+});
+
+function closeZoom() {
+  document.getElementById('zoomOverlay').classList.remove('show');
+}
+
+// === 导出 ===
+function exportImage() {
+  const link = document.createElement('a');
+  link.download = `主图_${canvas.width}x${canvas.height}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+// === 重置 ===
+function resetAll() {
+  if (!confirm('确定重置所有设置？')) return;
+  productImg = null;
+  document.getElementById('uploadIcon').textContent = '📁';
+  document.getElementById('uploadText').textContent = '点击上传产品图片';
+  document.getElementById('uploadZone').classList.remove('has-image');
+  document.getElementById('fileInput').value = '';
+  setSize(800, 800);
+  render();
+}
+
+// ===== 初始化 =====
+init();
+
+// 窗口resize自适应
+window.addEventListener('resize', () => {
+  const { w, h } = currentSize;
+  const maxW = Math.min(document.querySelector('.canvas-container').clientWidth, 390);
+  const scale = Math.min(maxW / w, 0.8);
+  canvas.style.width = (w * scale) + 'px';
+  canvas.style.height = (h * scale) + 'px';
+});
+</script>
+</body>
+</html>

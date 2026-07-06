@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>TOOLKIT · 工具集</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Inter', -apple-system, 'PingFang SC', sans-serif;
+  background: #0a0a0f;
+  color: #e0e0e0;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* 网格背景 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: 
+    linear-gradient(rgba(0,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 60px 24px 80px;
+  position: relative;
+  z-index: 1;
+}
+
+/* 顶部 */
+.header {
+  text-align: center;
+  margin-bottom: 60px;
+}
+
+.logo {
+  font-size: 2.8rem;
+  font-weight: 800;
+  letter-spacing: -1px;
+  background: linear-gradient(135deg, #00fff0, #0066ff, #a855f7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.logo-sub {
+  font-size: 0.85rem;
+  color: #555;
+  margin-top: 8px;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+}
+
+.tagline {
+  margin-top: 16px;
+  font-size: 0.95rem;
+  color: #888;
+  max-width: 480px;
+  margin-left: auto;
+  margin-right: auto;
+  line-height: 1.6;
+}
+
+/* 工具卡片网格 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 16px;
+  padding: 28px 24px;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #00fff0, #0066ff, #a855f7);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.card:hover {
+  background: rgba(255,255,255,0.06);
+  border-color: rgba(0,255,255,0.2);
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+}
+
+.card:hover::before { opacity: 1; }
+
+.card-icon {
+  font-size: 2.2rem;
+  margin-bottom: 16px;
+}
+
+.card h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #f0f0f0;
+  margin-bottom: 8px;
+}
+
+.card p {
+  font-size: 0.85rem;
+  color: #777;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.card-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: rgba(0,255,255,0.08);
+  color: #00fff0;
+  border: 1px solid rgba(0,255,255,0.15);
+}
+
+.card .arrow {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  font-size: 1.2rem;
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+.card:hover .arrow {
+  opacity: 1;
+  transform: translateX(4px);
+}
+
+/* 底部 */
+.footer {
+  text-align: center;
+  margin-top: 60px;
+  padding-top: 30px;
+  border-top: 1px solid rgba(255,255,255,0.04);
+  font-size: 0.75rem;
+  color: #444;
+}
+
+.footer span { color: #00fff0; }
+
+/* 状态指示器 */
+.status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34c759;
+  margin-right: 6px;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+@media (max-width: 640px) {
+  .container { padding: 40px 16px 60px; }
+  .logo { font-size: 2rem; }
+  .grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="logo">TOOLKIT</div>
+    <div class="logo-sub">// 工 具 集</div>
+    <p class="tagline">
+      <span class="status-dot"></span>系统在线 · 选择工具开始
+    </p>
+  </div>
+
+  <div class="grid">
+    <a href="https://michoney.github.io/lottery-tools/product-image-designer.html" target="_blank" class="card" style="text-decoration:none">
+      <div class="card-icon">🎨</div>
+      <h3>主图设计器</h3>
+      <p>上传产品素材，配置文案和尺寸，生成电商主图。支持淘宝、小红书、Shopify 等主流规格。</p>
+      <span class="card-tag">电商工具</span>
+      <div class="arrow">→</div>
+    </a>
+
+    <a href="https://michoney.github.io/lottery-tools/lottery-game.html" target="_blank" class="card" style="text-decoration:none">
+      <div class="card-icon">🎰</div>
+      <h3>六合彩摇摇机</h3>
+      <p>摇号抽奖小游戏。支持手机摇动触发，自动保存历史记录。</p>
+      <span class="card-tag">娱乐</span>
+      <div class="arrow">→</div>
+    </a>
+  </div>
+
+  <div class="footer">
+    <span>✦</span> DEPLOYED ON GITHUB PAGES <span>✦</span>
+  </div>
+</div>
+
+</body>
+</html>

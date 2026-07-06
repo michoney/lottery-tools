@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>六合彩摇摇机</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: linear-gradient(145deg, #1a0533 0%, #2d0a4e 50%, #1a0533 100%);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+.container {
+  width: 100%;
+  max-width: 420px;
+  padding: 20px;
+  text-align: center;
+}
+.title {
+  color: #ffd700;
+  font-size: 2rem;
+  font-weight: bold;
+  text-shadow: 0 0 20px rgba(255,215,0,0.5);
+  margin-bottom: 8px;
+  letter-spacing: 4px;
+}
+.subtitle {
+  color: #c084fc;
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+  opacity: 0.8;
+}
+
+/* 摇奖球区域 */
+.ball-area {
+  background: radial-gradient(ellipse at center, #1a0a2e, #0d001a);
+  border: 2px solid rgba(255,215,0,0.3);
+  border-radius: 24px;
+  padding: 30px 20px 20px;
+  margin-bottom: 24px;
+  position: relative;
+  box-shadow: inset 0 0 60px rgba(0,0,0,0.8), 0 0 30px rgba(128,0,255,0.3);
+  min-height: 260px;
+}
+
+/* 摇奖球动画区 */
+.ball-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.ball-row.special { margin-top: 12px; }
+
+.ball {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  font-weight: bold;
+  color: #fff;
+  transition: all 0.3s;
+  position: relative;
+}
+.ball.normal {
+  background: radial-gradient(circle at 35% 35%, #ff6b6b, #c0392b);
+  box-shadow: 0 4px 15px rgba(192,57,43,0.6), inset 0 -3px 6px rgba(0,0,0,0.3);
+}
+.ball.special-ball {
+  background: radial-gradient(circle at 35% 35%, #ffd700, #b8860b);
+  box-shadow: 0 4px 15px rgba(255,215,0,0.6), inset 0 -3px 6px rgba(0,0,0,0.3);
+}
+.ball.spinning {
+  animation: spinBall 0.2s infinite;
+}
+@keyframes spinBall {
+  0% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-8px) rotate(90deg); }
+  50% { transform: translateY(0) rotate(180deg); }
+  75% { transform: translateY(-8px) rotate(270deg); }
+  100% { transform: translateY(0) rotate(360deg); }
+}
+.ball.reveal {
+  animation: revealBall 0.6s ease-out;
+}
+@keyframes revealBall {
+  0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+  60% { transform: scale(1.2) rotate(10deg); }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* 数字标签 */
+.ball-label {
+  position: absolute;
+  bottom: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.6rem;
+  color: #aaa;
+  white-space: nowrap;
+}
+
+/* 控制按钮 */
+.btn-area { margin-bottom: 20px; }
+
+.btn {
+  background: linear-gradient(145deg, #ffd700, #f0c000);
+  color: #1a0533;
+  border: none;
+  padding: 14px 40px;
+  font-size: 1.2rem;
+  font-weight: bold;
+  border-radius: 50px;
+  cursor: pointer;
+  letter-spacing: 2px;
+  transition: all 0.2s;
+  box-shadow: 0 4px 20px rgba(255,215,0,0.4);
+  position: relative;
+  overflow: hidden;
+}
+.btn:active { transform: scale(0.95); }
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.btn:not(:disabled):hover::after { opacity: 1; }
+
+/* 历史记录 */
+.history-area {
+  background: rgba(255,255,255,0.05);
+  border-radius: 16px;
+  padding: 14px;
+  margin-top: 8px;
+}
+.history-title {
+  color: #c084fc;
+  font-size: 0.85rem;
+  margin-bottom: 10px;
+  text-align: left;
+}
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.03);
+}
+.history-index {
+  color: #666;
+  font-size: 0.7rem;
+  min-width: 24px;
+}
+.history-nums {
+  display: flex;
+  gap: 4px;
+}
+.history-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: bold;
+  color: #fff;
+}
+.history-num.n { background: #c0392b; }
+.history-num.s { background: #b8860b; }
+
+/* 特效 - 彩色粒子 */
+.particles {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+.particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: gold;
+  border-radius: 50%;
+  opacity: 0;
+  animation: float 4s infinite;
+}
+@keyframes float {
+  0% { opacity: 0; transform: translateY(100vh) scale(0); }
+  20% { opacity: 0.6; }
+  80% { opacity: 0.4; }
+  100% { opacity: 0; transform: translateY(-20vh) scale(1); }
+}
+
+/* 庆祝特效 */
+.confetti-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 100; }
+
+.confetti {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  animation: confettiFall 2s ease-out forwards;
+}
+@keyframes confettiFall {
+  0% { opacity: 1; transform: translateY(-20px) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translateY(100vh) rotate(720deg) scale(0); }
+}
+
+.hint { color: #666; font-size: 0.75rem; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+<div class="confetti-container" id="confetti"></div>
+
+<div class="container">
+  <div class="title">🎰 六合彩</div>
+  <div class="subtitle">摇一摇 · 试试手气</div>
+
+  <div class="ball-area" id="ballArea">
+    <div class="ball-row" id="normalRow">
+      <div class="ball normal spinning" id="n0">?</div>
+      <div class="ball normal spinning" id="n1">?</div>
+      <div class="ball normal spinning" id="n2">?</div>
+      <div class="ball normal spinning" id="n3">?</div>
+      <div class="ball normal spinning" id="n4">?</div>
+      <div class="ball normal spinning" id="n5">?</div>
+    </div>
+    <div class="ball-row special" id="specialRow">
+      <div class="ball special-ball spinning" id="s0">?</div>
+    </div>
+  </div>
+
+  <div class="btn-area">
+    <button class="btn" id="rollBtn">🎲 摇一摇</button>
+  </div>
+
+  <div class="history-area">
+    <div class="history-title">📋 最近记录</div>
+    <div class="history-list" id="historyList">
+      <div style="color:#555;font-size:0.8rem;text-align:center;padding:8px;">暂无记录</div>
+    </div>
+  </div>
+  <div class="hint">👆 点击按钮或摇动手机</div>
+</div>
+
+<script>
+const NORMAL_COUNT = 6;
+const MAX_NORMAL = 49;
+const MAX_SPECIAL = 49; // 特别号码1-49
+
+let isSpinning = false;
+let history = JSON.parse(localStorage.getItem('lotteryHistory') || '[]');
+
+const normalBalls = ['n0','n1','n2','n3','n4','n5'].map(id => document.getElementById(id));
+const specialBalls = ['s0'].map(id => document.getElementById(id));
+const allBalls = [...normalBalls, ...specialBalls];
+const rollBtn = document.getElementById('rollBtn');
+
+// 生成粒子背景
+function createParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 40; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDelay = Math.random() * 4 + 's';
+    p.style.background = ['#ffd700','#ff6b6b','#c084fc','#00d2ff','#ff9ff3'][Math.floor(Math.random()*5)];
+    container.appendChild(p);
+  }
+}
+createParticles();
+
+// 生成随机号码
+function generateNumbers() {
+  const nums = new Set();
+  while (nums.size < NORMAL_COUNT) {
+    nums.add(Math.floor(Math.random() * MAX_NORMAL) + 1);
+  }
+  const normal = Array.from(nums).sort((a,b) => a - b);
+  const special = Math.floor(Math.random() * MAX_SPECIAL) + 1;
+  return { normal, special };
+}
+
+// 滚动动画
+function spinAnimation(callback) {
+  if (isSpinning) return;
+  isSpinning = true;
+  rollBtn.disabled = true;
+  rollBtn.textContent = '🎰 摇奖中...';
+
+  allBalls.forEach(b => {
+    b.className = b.id.startsWith('s') ? 'ball special-ball spinning' : 'ball normal spinning';
+    b.textContent = '?';
+  });
+
+  let spinCount = 0;
+  const maxSpin = 8 + Math.floor(Math.random() * 5);
+
+  // 数字快速闪烁效果
+  const flashInterval = setInterval(() => {
+    allBalls.forEach(b => {
+      const max = b.id.startsWith('s') ? MAX_SPECIAL : MAX_NORMAL;
+      b.textContent = Math.floor(Math.random() * max) + 1;
+    });
+    spinCount++;
+    if (spinCount >= maxSpin) {
+      clearInterval(flashInterval);
+      revealNumbers(callback);
+    }
+  }, 100);
+}
+
+// 逐个揭晓
+function revealNumbers(callback) {
+  const { normal, special } = generateNumbers();
+  let revealIndex = 0;
+  const order = [...normalBalls, ...specialBalls];
+  const values = [...normal, special];
+
+  order.forEach((b, i) => {
+    setTimeout(() => {
+      b.className = b.id.startsWith('s') ? 'ball special-ball reveal' : 'ball normal reveal';
+      b.textContent = values[i];
+      revealIndex++;
+      if (revealIndex === order.length) {
+        isSpinning = false;
+        rollBtn.disabled = false;
+        rollBtn.textContent = '🎲 摇一摇';
+        // 加庆祝特效
+        if (values.slice(0,6).some(v => v <= 10)) {
+          launchConfetti();
+        }
+        if (callback) callback(values);
+      }
+    }, i * 150);
+  });
+}
+
+// 庆祝彩纸
+function launchConfetti() {
+  const container = document.getElementById('confetti');
+  const colors = ['#ffd700','#ff6b6b','#c084fc','#00d2ff','#ff9ff3','#2ecc71','#e74c3c'];
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + '%';
+      c.style.background = colors[Math.floor(Math.random() * colors.length)];
+      c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      c.style.width = (6 + Math.random() * 8) + 'px';
+      c.style.height = (6 + Math.random() * 8) + 'px';
+      c.style.animationDuration = (1.5 + Math.random() * 1.5) + 's';
+      c.style.animationDelay = Math.random() * 0.3 + 's';
+      container.appendChild(c);
+      setTimeout(() => c.remove(), 3000);
+    }, i * 30);
+  }
+}
+
+// 添加历史记录
+function addHistory(values) {
+  const normal = values.slice(0, 6);
+  const special = values[6];
+  history.unshift({ normal, special, time: new Date().toLocaleTimeString() });
+  if (history.length > 10) history.pop();
+  localStorage.setItem('lotteryHistory', JSON.stringify(history));
+  renderHistory();
+}
+
+// 渲染历史
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (history.length === 0) {
+    list.innerHTML = '<div style="color:#555;font-size:0.8rem;text-align:center;padding:8px;">暂无记录</div>';
+    return;
+  }
+  list.innerHTML = history.map((h, i) => `
+    <div class="history-item">
+      <span class="history-index">#${history.length - i}</span>
+      <div class="history-nums">
+        ${h.normal.map(n => `<div class="history-num n">${n}</div>`).join('')}
+        <div class="history-num s">${h.special}</div>
+      </div>
+      <span style="color:#555;font-size:0.6rem;margin-left:auto;">${h.time}</span>
+    </div>
+  `).join('');
+}
+
+// 摇奖
+function roll() {
+  spinAnimation((values) => {
+    addHistory(values);
+  });
+}
+
+rollBtn.addEventListener('click', roll);
+
+// 手机摇一摇
+let shakeTimeout = null;
+if (window.DeviceMotionEvent) {
+  let lastX = 0, lastY = 0, lastZ = 0;
+  let lastTime = 0;
+  window.addEventListener('devicemotion', (e) => {
+    const acc = e.accelerationIncludingGravity;
+    if (!acc) return;
+    const x = acc.x, y = acc.y, z = acc.z;
+    const time = Date.now();
+    if (lastTime === 0) { lastX = x; lastY = y; lastZ = z; lastTime = time; return; }
+    const dt = time - lastTime;
+    if (dt < 100) return;
+    const speed = Math.abs(x + y + z - lastX - lastY - lastZ) / dt * 10000;
+    if (speed > 120 && !isSpinning) {
+      clearTimeout(shakeTimeout);
+      shakeTimeout = setTimeout(() => roll(), 300);
+    }
+    lastX = x; lastY = y; lastZ = z; lastTime = time;
+  });
+}
+
+// 初始加载显示历史
+renderHistory();
+</script>
+</body>
+</html>
