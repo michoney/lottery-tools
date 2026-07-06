@@ -1,0 +1,109 @@
+r<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工具集 - Lottery Tools</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.container {
+  max-width: 600px;
+  width: 100%;
+  background: rgba(255,255,255,0.95);
+  border-radius: 20px;
+  padding: 40px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+  text-align: center;
+}
+h1 {
+  font-size: 1.8rem;
+  color: #333;
+  margin-bottom: 8px;
+}
+.subtitle {
+  color: #888;
+  font-size: 0.9rem;
+  margin-bottom: 30px;
+}
+.card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 14px;
+  background: #f8f9fa;
+  text-decoration: none;
+  transition: all 0.2s;
+  text-align: left;
+}
+.card:hover {
+  background: #eef1ff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+.card-icon {
+  font-size: 2rem;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  border-radius: 14px;
+  color: white;
+}
+.card-info h3 {
+  font-size: 1rem;
+  color: #333;
+  margin-bottom: 4px;
+}
+.card-info p {
+  font-size: 0.8rem;
+  color: #888;
+}
+.footer {
+  margin-top: 30px;
+  font-size: 0.75rem;
+  color: #aaa;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🛠 工具集</h1>
+  <p class="subtitle">实用在线工具，免费使用</p>
+  <div class="card-list">
+    <a href="lottery-game.html" class="card">
+      <div class="card-icon">🎲</div>
+      <div class="card-info">
+        <h3>抽奖游戏</h3>
+        <p>年会抽奖 / 随机抽选 / 大转盘</p>
+      </div>
+    </a>
+    <a href="product-image-designer.html" class="card">
+      <div class="card-icon">🎨</div>
+      <div class="card-info">
+        <h3>电商主图设计器</h3>
+        <p>产品图上传 / 文案排版 / 多尺寸导出</p>
+      </div>
+    </a>
+  </div>
+  <div class="footer">🆓 全部免费 · 纯前端 · 无需安装</div>
+</div>
+</body>
+</html>
